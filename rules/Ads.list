@@ -1,20 +1,20 @@
 # NAME: Ads & DoH Block (Cleaned)
-# TOTAL: 960
+# TOTAL: 974
 
 DOMAIN,chrome.cloudflare-dns.com
-IP-CIDR,111.20.26.186/32
-IP-CIDR,112.84.130.73/32
-IP-CIDR,116.142.251.100/32
-IP-CIDR,116.177.251.215/32
-IP-CIDR,120.77.173.114/32
-IP-CIDR,123.56.23.22/32
-IP-CIDR,14.29.101.160/32
-IP-CIDR,14.29.101.168/32
-IP-CIDR,14.29.101.169/32
-IP-CIDR,182.254.116.116/32
-IP-CIDR,203.205.137.89/32
-IP-CIDR,218.77.192.51/32
-IP-CIDR,38.190.225.166/32
+IP-CIDR,111.20.26.186/32,no-resolve
+IP-CIDR,112.84.130.73/32,no-resolve
+IP-CIDR,116.142.251.100/32,no-resolve
+IP-CIDR,116.177.251.215/32,no-resolve
+IP-CIDR,120.77.173.114/32,no-resolve
+IP-CIDR,123.56.23.22/32,no-resolve
+IP-CIDR,14.29.101.160/32,no-resolve
+IP-CIDR,14.29.101.168/32,no-resolve
+IP-CIDR,14.29.101.169/32,no-resolve
+IP-CIDR,182.254.116.116/32,no-resolve
+IP-CIDR,203.205.137.89/32,no-resolve
+IP-CIDR,218.77.192.51/32,no-resolve
+IP-CIDR,38.190.225.166/32,no-resolve
 DOMAIN,1500020991.vodplayer.wxamedia.com
 DOMAIN,1500022744.vodplayer.wxamedia.com
 DOMAIN,1500026601.vodplayer.wxamedia.com
@@ -185,6 +185,7 @@ DOMAIN,adx-saas.advlion.com
 DOMAIN,adx-strategy-api-cn.statisticslinks.com
 DOMAIN,adx.ads.heytapmobi.com
 DOMAIN,adx.ads.oppomobile.com
+DOMAIN,adx.anythinktech.com
 DOMAIN,adx.appsdk.com.cn
 DOMAIN,adx.sogaha.cn
 DOMAIN,adx.tuia.cn
@@ -203,6 +204,7 @@ DOMAIN,alicoccdncnc-xn.inter.71edge.com
 DOMAIN,alicoccdnct-xn.inter.71edge.com
 DOMAIN,alltbcsp2p.baidu.com
 DOMAIN,alog.umeng.com
+DOMAIN,alogsus.umeng.com
 DOMAIN,alogus.umeng.com
 DOMAIN,als.baidu.com
 DOMAIN,amdcopen.m.taobao.com
@@ -221,6 +223,7 @@ DOMAIN,analytics.tiktok.com
 DOMAIN,analytics.woozooo.com
 DOMAIN,analyticsengine.s3.amazonaws.com
 DOMAIN,analyze.lemurbrowser.com
+DOMAIN,android.bugly.qq.com
 DOMAIN,andrqd.play.aiseet.atianqi.com
 DOMAIN,ap.dongdianqiu.com
 DOMAIN,ap.dongqiudi.com
@@ -285,6 +288,7 @@ DOMAIN,beizi.biz
 DOMAIN,bes-mtj.baidu.com
 DOMAIN,bgg.baidu.com
 DOMAIN,bianxian.com
+DOMAIN,bid.shanghailingye.cn
 DOMAIN,biz.weibo.com
 DOMAIN,bj-td-menta-01-callback.advlion.com
 DOMAIN,bj.ad.track.66mobi.com
@@ -330,7 +334,10 @@ DOMAIN,click4.chinaliftoff.io
 DOMAIN,client-upload.cn-shanghai.log.aliyuncs.com
 DOMAIN,clog.miguvideo.com
 DOMAIN,cloooud.com
+DOMAIN,cn-api-sec.anythinktech.com
 DOMAIN,cn-api.anythinktech.com
+DOMAIN,cn-da.anythinktech.com
+DOMAIN,cn-tk.anythinktech.com
 DOMAIN,cnlogs.umeng.com
 DOMAIN,cnlogs.umengcloud.com
 DOMAIN,cnzz.com
@@ -347,6 +354,7 @@ DOMAIN,crashlyticsreports-pa.googleapis.com
 DOMAIN,d.applovin.com
 DOMAIN,d.applvn.com
 DOMAIN,da.anythinktech.com
+DOMAIN,da.statisticslinks.com
 DOMAIN,data-sdk-uuid-log.d.meituan.net
 DOMAIN,data.ads.oppomobile.com
 DOMAIN,data.chsmarttv.com
@@ -377,7 +385,10 @@ DOMAIN,edge.ads.twitch.tv
 DOMAIN,ef-dongfeng.tanx.com
 DOMAIN,engine.dcad01.com
 DOMAIN,entry.baidu.com
+DOMAIN,errlog.umeng.com
+DOMAIN,errlogos.umeng.com
 DOMAIN,errnewlog.umeng.com
+DOMAIN,errnewlogos.umeng.com
 DOMAIN,et-eus.w.inmobi.com
 DOMAIN,event.tradplusad.com
 DOMAIN,events-drcn.op.dbankcloud.cn
@@ -770,6 +781,7 @@ DOMAIN,smetrics.samsung.com
 DOMAIN,sms.ads.oppomobile.com
 DOMAIN,sngmta.qq.com
 DOMAIN,snowflake.qq.com
+DOMAIN,ssapi.anythinktech.com
 DOMAIN,ssp.cloooud.com
 DOMAIN,staging-notify.sec.miui.com
 DOMAIN,stat.dongqiudi.com
@@ -812,6 +824,7 @@ DOMAIN,test.e.ad.xiaomi.com
 DOMAIN,tj.b.qq.com
 DOMAIN,tj.video.qq.com
 DOMAIN,tk.anythinktech.com
+DOMAIN,tk.statisticslinks.com
 DOMAIN,tmead.y.qq.com
 DOMAIN,tmeadcomm.y.qq.com
 DOMAIN,tmfmazu-wangka.m.qq.com
@@ -829,6 +842,7 @@ DOMAIN,tnc3-alisc1.toutiaoapi.com
 DOMAIN,tnc3-bjlgy.bytedance.com
 DOMAIN,tnc3-bjlgy.snssdk.com
 DOMAIN,tnc3-bjlgy.toutiaoapi.com
+DOMAIN,tobapplog.ctobsnssdk.com
 DOMAIN,toblog.ctobsnssdk.com
 DOMAIN,tpa-hcdn.iqiyi.com
 DOMAIN,tpc.googlesyndication-cn.com
