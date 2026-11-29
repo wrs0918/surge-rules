@@ -1,16 +1,21 @@
 # Surge Rules
 
-Self-hosted, sanitized Surge `RULE-SET` lists with automated weekly upstream sync (`sync.py`).
-Every policy group in Surge maps 1-to-1 to a single `.list` file in this repository—no external third-party URLs or separate patch lists required.
+Self-hosted, sanitized Surge `RULE-SET` lists with automated weekly upstream sync ([sync.py](sync.py)).
+Every domain category is cleanly isolated with a single declarative source of truth and automatic cross-list conflict exclusion—no third-party URLs or separate patch lists required.
 
 ## Rule Sets (`rules/`)
 
-- `Ads.list` — AWAvenue Ads minus WeChat false positives + browser DoH block (`chrome.cloudflare-dns.com`)
+### Ads & DoH
+- `Ads.list` — AWAvenue Ads minus WeChat false positives + Chrome DoH block (`chrome.cloudflare-dns.com`)
+
+### AI (`rules/ai/`)
 - `ai/OpenAI.list` — OpenAI / ChatGPT / Sora (cleaned of shared SaaS/CDN domains)
 - `ai/Claude.list` — Anthropic / Claude
 - `ai/Gemini.list` — Google Gemini / AI Studio / NotebookLM / DeepMind / Antigravity (`cloudcode-pa`)
 - `ai/Muse.list` — Muse AI & Meta AI
 - `ai/AI-Common.list` — Microsoft Copilot (pure) & common overseas AI (Perplexity, Cursor, Poe, OpenRouter, Groq, xAI)
+
+### Social & Streaming
 - `Telegram.list` — Telegram
 - `Twitter.list` — Twitter / X
 - `Social.list` — Facebook + Instagram + Discord + Reddit combined
@@ -19,10 +24,19 @@ Every policy group in Surge maps 1-to-1 to a single `.list` file in this reposit
 - `Disney.list` — Disney+
 - `GlobalMedia.list` — Overseas streaming media
 - `ChinaMedia.list` — BiliBili + ChinaMedia combined
+
+### Rex Player (`rules/rex/`)
+- `rex/Rex-Direct.list` — Fast domestic video CDNs (`czzyplay.com`, `jimxtc.com`) & direct-friendly anime sites (`7sefun.top`, `no3acg.com`)
+- `rex/Rex-Proxy.list` — CF/overseas VOD APIs (`changzhang.tv`, `apibdzy.com`, `1080zyku.com`, `jyzyapi.com`, `bfzyapi.com`, `ffzyapi.com`, `mdzyapi.com`) + Rex playback modules & CDNs + `workers.dev`/`wsrv.nl`
+
+### Private Trackers (`rules/pt/`)
+- `pt/PT-Proxy.list` — Cloudflare-protected PT sites (`ourbits.club`, `chdbits.xyz`, `hdfans.org`, `hdsky.me`, `totheglory.im`, `pterclub.com/net`) — **must be placed before `PT-Direct.list`**
+- `pt/PT-Direct.list` — Direct-friendly PT sites (`PrivateTracker.list` minus `PT-Proxy` + `pttime.org`/`audiences.me`/`rainbowisland.co` + `tracker`/`announce` keywords)
+
+### Game, Big Tech & Fallback
 - `Game.list` — Steam + Epic + Sony + Nintendo combined
 - `Apple.list` — Apple services
 - `Microsoft.list` — Microsoft services
 - `Google.list` — Google services
-- `ChinaMax.list` — ChinaMax + direct-friendly PT sites + tracker keywords (with CF-blackholed PT sites removed at source)
-- `Rex.list` — Rex 首页/播放模块（Jable、MissAV、Pornhub、xHamster、XVideos、Eporner、WowXXX + 封面/视频 CDN + workers.dev/wsrv 图床，手动维护不受 weekly sync 影响）
-- `Proxy.list` — Global Proxy + GitHub + Cloudflare Turnstile (`challenges.cloudflare.com`) + CF-protected PT sites (`ourbits.club`, `chdbits.xyz`, `hdfans.org`)
+- `ChinaMax.list` — Pure China core domains + WeChat whitelist + CF HKG Anycast CIDR (`162.159.128.0/18`)
+- `Proxy.list` — Pure Global Proxy + GitHub + Cloudflare Turnstile (`challenges.cloudflare.com`)

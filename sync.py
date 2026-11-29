@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """
 Build, sanitize, and Trie-compress ALL Surge rule-sets into wrs0918/surge-rules.
-Optimizations:
-1. Strips IP-CIDR6 (IPv6 disabled), URL-REGEX, and USER-AGENT slow rules globally.
-2. Uses curated China core domains (~3k) instead of bloated 123k ChinaMax (GEOIP,CN handles long-tail CN IPs in O(1)).
-3. Performs suffix-tree (Trie) deduplication: removes redundant DOMAIN / DOMAIN-SUFFIX entries already covered by a parent DOMAIN-SUFFIX in the same list.
+
+Architecture:
+- Single source of truth for all custom rules (AI / Rex / PT / Ads / Direct / Proxy).
+- Automatic cross-list conflict exclusion: Proxy overrides are automatically stripped
+  from ChinaMax & PT-Direct, and Direct overrides are stripped from Proxy.
+- Strips IP-CIDR6 (IPv6 disabled), URL-REGEX, and USER-AGENT slow rules globally.
+- Uses curated China core domains (~3.5k) instead of bloated 123k ChinaMax
+  (GEOIP,CN handles long-tail CN IPs in O(1)).
+- Performs suffix-tree (Trie) deduplication within every generated list.
 """
 
 import urllib.request
@@ -13,6 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 RULES_DIR = ROOT / "rules"
 AI_DIR = RULES_DIR / "ai"
+REX_DIR = RULES_DIR / "rex"
+PT_DIR = RULES_DIR / "pt"
 
 BM7 = "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge"
 
@@ -54,6 +61,10 @@ UPSTREAM = {
     ],
 }
 
+# ==============================================================================
+# Declarative Custom Rules (Single Source of Truth)
+# ==============================================================================
+
 # 1. Shared SaaS / CDN domains that must NOT be hijacked by AI rule-sets
 POLLUTED_AI_DOMAINS = {
     "algolia.net",
@@ -90,8 +101,55 @@ ADS_WHITELIST_DOMAINS = {
     "safebrowsing.urlsec.qq.com",
 }
 
-# 3. Overseas Cloudflare-protected sites & VOD APIs that are blackholed/throttled over domestic direct connection
-FORCE_PROXY_DOMAINS = {
+# 3. Rex 播放器规则（独立输出至 rules/rex/Rex-Direct.list 与 rules/rex/Rex-Proxy.list）
+REX_DIRECT_DOMAINS = [
+    # 厂长高速直连视频 CDN（实测 2.5MB/s，不烧机场流量）
+    "czzyplay.com",
+    "jimxtc.com",
+    # 七色番直连（避开香港代理节点限流）
+    "7sefun.top",
+    "no3acg.com",
+]
+
+REX_PROXY_RULES = [
+    # 影视/动漫 VOD API（套 Cloudflare 或海外高防 API，联通直连易超时）
+    "DOMAIN-SUFFIX,changzhang.tv",
+    "DOMAIN-SUFFIX,apibdzy.com",
+    "DOMAIN-SUFFIX,1080zyku.com",
+    "DOMAIN-SUFFIX,jyzyapi.com",
+    "DOMAIN-SUFFIX,bfzyapi.com",
+    "DOMAIN-SUFFIX,ffzyapi.com",
+    "DOMAIN-SUFFIX,mdzyapi.com",
+    # 成人模块源站与封面/视频 CDN
+    "DOMAIN-SUFFIX,jable.tv",
+    "DOMAIN-SUFFIX,missav.media",
+    "DOMAIN-SUFFIX,missav.ws",
+    "DOMAIN-SUFFIX,missav.fans",
+    "DOMAIN-KEYWORD,surrit",
+    "DOMAIN-SUFFIX,mrstcdn.store",
+    "DOMAIN-SUFFIX,mushroomtrack.com",
+    "DOMAIN-SUFFIX,dmm.co.jp",
+    "DOMAIN-SUFFIX,javtrailers.com",
+    "DOMAIN-SUFFIX,mgstage.com",
+    "DOMAIN-SUFFIX,pornhub.com",
+    "DOMAIN-SUFFIX,phncdn.com",
+    "DOMAIN-SUFFIX,xhamster.com",
+    "DOMAIN-SUFFIX,xhcdn.com",
+    "DOMAIN-SUFFIX,xvideos.com",
+    "DOMAIN-SUFFIX,xvideos-cdn.com",
+    "DOMAIN-SUFFIX,eporner.com",
+    "DOMAIN-SUFFIX,sb-cd.com",
+    "DOMAIN-SUFFIX,wowxxx.to",
+    "DOMAIN-SUFFIX,fpvcdn.com",
+    "DOMAIN-SUFFIX,ahcdn.com",
+    # CF Worker 模块托管与图床代理
+    "DOMAIN-SUFFIX,workers.dev",
+    "DOMAIN-SUFFIX,wsrv.nl",
+]
+
+# 4. PT 站规则（独立输出至 rules/pt/PT-Proxy.list 与 rules/pt/PT-Direct.list）
+# 套 Cloudflare 的 PT 站（联通直连美国 CF IP 必超时，须在 PT-Direct 之前匹配）
+PT_PROXY_DOMAINS = [
     "ourbits.club",
     "chdbits.xyz",
     "hdfans.org",
@@ -99,19 +157,23 @@ FORCE_PROXY_DOMAINS = {
     "totheglory.im",
     "pterclub.com",
     "pterclub.net",
-    "challenges.cloudflare.com",
-    "githubusercontent.com",
-    # Rex VOD APIs (CF-fronted or overseas high-defense APIs)
-    "changzhang.tv",
-    "apibdzy.com",
-    "1080zyku.com",
-    "jyzyapi.com",
-    "bfzyapi.com",
-    "ffzyapi.com",
-    "mdzyapi.com",
-}
+]
 
-# 4. Slow / unused rule types stripped globally
+PT_DIRECT_EXTRA_RULES = [
+    "DOMAIN-SUFFIX,pttime.org",
+    "DOMAIN-SUFFIX,audiences.me",
+    "DOMAIN-SUFFIX,rainbowisland.co",
+    "DOMAIN-KEYWORD,tracker",
+    "DOMAIN-KEYWORD,announce",
+]
+
+# 5. 全局基础代理补充
+GLOBAL_PROXY_EXTRA_DOMAINS = [
+    "githubusercontent.com",
+    "challenges.cloudflare.com",
+]
+
+# 6. Slow / unused rule types stripped globally
 SKIP_RULE_TYPES = {
     "IP-CIDR6",
     "URL-REGEX",
@@ -119,8 +181,49 @@ SKIP_RULE_TYPES = {
 }
 
 
+def extract_target(rule_line: str) -> tuple[str, str]:
+    parts = [p.strip() for p in rule_line.split(",")]
+    if len(parts) < 2:
+        return "", ""
+    return parts[0].upper(), parts[1].lower().lstrip(".")
+
+
+def domain_set_from_rules(rules: list[str]) -> set[str]:
+    out = set()
+    for r in rules:
+        rtype, val = extract_target(r)
+        if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and val:
+            out.add(val)
+    return out
+
+
+# 自动推导跨列表互斥集合（单一数据源，避免重复手写）
+ALL_PROXY_OVERRIDES = (
+    set(PT_PROXY_DOMAINS)
+    | set(GLOBAL_PROXY_EXTRA_DOMAINS)
+    | domain_set_from_rules(REX_PROXY_RULES)
+)
+ALL_DIRECT_OVERRIDES = (
+    set(REX_DIRECT_DOMAINS)
+    | domain_set_from_rules(PT_DIRECT_EXTRA_RULES)
+    | set(ADS_WHITELIST_DOMAINS)
+)
+
+
+def matches_any_domain(val: str, domain_set: set[str]) -> bool:
+    if not val:
+        return False
+    if val in domain_set:
+        return True
+    parts = val.split(".")
+    for i in range(1, len(parts)):
+        if ".".join(parts[i:]) in domain_set:
+            return True
+    return False
+
+
 def fetch_lines(url: str) -> list[str]:
-    req = urllib.request.Request(url, headers={"User-Agent": "surge-rules-sync/3.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "surge-rules-sync/4.0"})
     with urllib.request.urlopen(req, timeout=45) as resp:
         text = resp.read().decode("utf-8", errors="ignore")
     out = []
@@ -133,13 +236,6 @@ def fetch_lines(url: str) -> list[str]:
             continue
         out.append(line)
     return out
-
-
-def extract_target(rule_line: str) -> tuple[str, str]:
-    parts = [p.strip() for p in rule_line.split(",")]
-    if len(parts) < 2:
-        return "", ""
-    return parts[0].upper(), parts[1].lower().lstrip(".")
 
 
 def is_ai_polluted(rule_line: str) -> bool:
@@ -206,18 +302,16 @@ def write_list(path: Path, title: str, rules: list[str], strip_ip_cidr: bool = F
 
 def build_all() -> None:
     # 1. Ads (AWAvenue Ads minus WeChat false positives + Chrome DoH block)
-    ads_up = []
-    for r in fetch_lines(UPSTREAM["ads"]):
-        _, val = extract_target(r)
-        if val in ADS_WHITELIST_DOMAINS:
-            continue
-        ads_up.append(r)
+    ads_up = [
+        r for r in fetch_lines(UPSTREAM["ads"])
+        if extract_target(r)[1] not in ADS_WHITELIST_DOMAINS
+    ]
     ads_extra = [
         "DOMAIN,chrome.cloudflare-dns.com",
     ]
     write_list(RULES_DIR / "Ads.list", "Ads & DoH Block (Cleaned)", ads_extra + ads_up)
 
-    # 2. AI Lists
+    # 2. AI Lists (rules/ai/)
     openai_up = [r for r in fetch_lines(UPSTREAM["openai"]) if not is_ai_polluted(r)]
     openai_extra = [
         "DOMAIN-SUFFIX,chatgpt.com",
@@ -253,8 +347,6 @@ def build_all() -> None:
         "DOMAIN,geller-pa.googleapis.com",
         "DOMAIN,proactivebackend-pa.googleapis.com",
         "DOMAIN,robinfrontend-pa.googleapis.com",
-        "DOMAIN,cloudcode-pa.googleapis.com",
-        "DOMAIN,daily-cloudcode-pa.googleapis.com",
         "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com",
         "DOMAIN-SUFFIX,gemini.google.com",
         "DOMAIN-SUFFIX,gemini.google",
@@ -319,7 +411,25 @@ def build_all() -> None:
         cn_media_rules.extend(fetch_lines(u))
     write_list(RULES_DIR / "ChinaMedia.list", "China Media Combined", cn_media_rules)
 
-    # 5. Game & Big Tech
+    # 5. Rex Player (rules/rex/)
+    rex_direct_rules = [f"DOMAIN-SUFFIX,{d}" for d in REX_DIRECT_DOMAINS]
+    write_list(REX_DIR / "Rex-Direct.list", "Rex Direct (Fast CN Video CDNs & Anime)", rex_direct_rules)
+    write_list(REX_DIR / "Rex-Proxy.list", "Rex Proxy (VOD APIs & Overseas Modules)", REX_PROXY_RULES)
+
+    # 6. Private Trackers (rules/pt/)
+    pt_proxy_rules = [f"DOMAIN-SUFFIX,{d}" for d in PT_PROXY_DOMAINS]
+    write_list(PT_DIR / "PT-Proxy.list", "PT Proxy (Cloudflare-Protected Trackers)", pt_proxy_rules)
+
+    pt_proxy_set = set(PT_PROXY_DOMAINS)
+    pt_direct_rules = list(PT_DIRECT_EXTRA_RULES)
+    for r in fetch_lines(UPSTREAM["pt"]):
+        _, val = extract_target(r)
+        if matches_any_domain(val, pt_proxy_set):
+            continue
+        pt_direct_rules.append(r)
+    write_list(PT_DIR / "PT-Direct.list", "PT Direct (Domestic & Direct-Friendly Trackers)", pt_direct_rules, strip_ip_cidr=True)
+
+    # 7. Game & Big Tech
     game_rules = []
     for u in UPSTREAM["game"]:
         game_rules.extend(fetch_lines(u))
@@ -328,55 +438,26 @@ def build_all() -> None:
     write_list(RULES_DIR / "Microsoft.list", "Microsoft", fetch_lines(UPSTREAM["microsoft"]))
     write_list(RULES_DIR / "Google.list", "Google", fetch_lines(UPSTREAM["google"]))
 
-    # 6. Proxy (GitHub + Proxy_All + CF Turnstile & blocked PT sites)
-    proxy_rules = [
-        "DOMAIN-SUFFIX,githubusercontent.com",
-        "DOMAIN-SUFFIX,challenges.cloudflare.com",
-        "DOMAIN-SUFFIX,ourbits.club",
-        "DOMAIN-SUFFIX,chdbits.xyz",
-        "DOMAIN-SUFFIX,hdfans.org",
-        "DOMAIN-SUFFIX,hdsky.me",
-        "DOMAIN-SUFFIX,totheglory.im",
-        "DOMAIN-SUFFIX,pterclub.com",
-        "DOMAIN-SUFFIX,pterclub.net",
-        # Rex VOD APIs (Cloudflare / overseas APIs)
-        "DOMAIN-SUFFIX,changzhang.tv",
-        "DOMAIN-SUFFIX,apibdzy.com",
-        "DOMAIN-SUFFIX,1080zyku.com",
-        "DOMAIN-SUFFIX,jyzyapi.com",
-        "DOMAIN-SUFFIX,bfzyapi.com",
-        "DOMAIN-SUFFIX,ffzyapi.com",
-        "DOMAIN-SUFFIX,mdzyapi.com",
-    ]
+    # 8. Pure Global Proxy (GitHub + Proxy_All + CF Turnstile, excluding explicit Direct overrides)
+    proxy_rules = [f"DOMAIN-SUFFIX,{d}" for d in GLOBAL_PROXY_EXTRA_DOMAINS]
     for u in UPSTREAM["proxy"]:
-        proxy_rules.extend(fetch_lines(u))
+        for r in fetch_lines(u):
+            _, val = extract_target(r)
+            if matches_any_domain(val, ALL_DIRECT_OVERRIDES):
+                continue
+            proxy_rules.append(r)
     write_list(RULES_DIR / "Proxy.list", "Global Proxy (Cleaned)", proxy_rules)
 
-    # 7. ChinaMax / Direct (Curated China core domains + PT-Direct, stripping redundant IP-CIDRs covered by GEOIP,CN)
-    direct_rules = [
-        "DOMAIN,wxa.wxs.qq.com",
-        "DOMAIN,wximg.wxs.qq.com",
-        "DOMAIN,safebrowsing.urlsec.qq.com",
-        "DOMAIN-SUFFIX,pttime.org",
-        "DOMAIN-SUFFIX,audiences.me",
-        "DOMAIN-SUFFIX,rainbowisland.co",
-        "DOMAIN-KEYWORD,tracker",
-        "DOMAIN-KEYWORD,announce",
-        # Rex VOD domestic/direct-fast video CDNs & anime direct sites (saves proxy traffic & avoids HK throttling)
-        "DOMAIN-SUFFIX,czzyplay.com",
-        "DOMAIN-SUFFIX,jimxtc.com",
-        "DOMAIN-SUFFIX,7sefun.top",
-        "DOMAIN-SUFFIX,no3acg.com",
-    ]
-    for r in fetch_lines(UPSTREAM["pt"]) + fetch_lines(UPSTREAM["china"]):
+    # 9. Pure China Core Direct (WeChat whitelist + China core + CF HKG Anycast CIDR, excluding all Proxy overrides)
+    direct_rules = [f"DOMAIN,{d}" for d in sorted(ADS_WHITELIST_DOMAINS)]
+    for r in fetch_lines(UPSTREAM["china"]):
         _, val = extract_target(r)
-        if val in FORCE_PROXY_DOMAINS:
+        if matches_any_domain(val, ALL_PROXY_OVERRIDES):
             continue
         direct_rules.append(r)
-    # Strip generic CN IP-CIDRs (GEOIP,CN handles them in O(1)), then append the specific CF HKG Anycast CIDR
     clean_direct = compress_and_dedup(direct_rules, strip_ip_cidr=True)
     clean_direct.insert(0, "IP-CIDR,162.159.128.0/18,no-resolve")
-    write_list(RULES_DIR / "ChinaMax.list", "China Core & PT Direct (Cleaned)", clean_direct)
+    write_list(RULES_DIR / "ChinaMax.list", "China Core Direct (Cleaned)", clean_direct)
 
 
 if __name__ == "__main__":
