@@ -90,7 +90,7 @@ ADS_WHITELIST_DOMAINS = {
     "safebrowsing.urlsec.qq.com",
 }
 
-# 3. Overseas Cloudflare-protected sites that are blackholed over domestic direct connection
+# 3. Overseas Cloudflare-protected sites & VOD APIs that are blackholed/throttled over domestic direct connection
 FORCE_PROXY_DOMAINS = {
     "ourbits.club",
     "chdbits.xyz",
@@ -101,6 +101,14 @@ FORCE_PROXY_DOMAINS = {
     "pterclub.net",
     "challenges.cloudflare.com",
     "githubusercontent.com",
+    # Rex VOD APIs (CF-fronted or overseas high-defense APIs)
+    "changzhang.tv",
+    "apibdzy.com",
+    "1080zyku.com",
+    "jyzyapi.com",
+    "bfzyapi.com",
+    "ffzyapi.com",
+    "mdzyapi.com",
 }
 
 # 4. Slow / unused rule types stripped globally
@@ -331,6 +339,14 @@ def build_all() -> None:
         "DOMAIN-SUFFIX,totheglory.im",
         "DOMAIN-SUFFIX,pterclub.com",
         "DOMAIN-SUFFIX,pterclub.net",
+        # Rex VOD APIs (Cloudflare / overseas APIs)
+        "DOMAIN-SUFFIX,changzhang.tv",
+        "DOMAIN-SUFFIX,apibdzy.com",
+        "DOMAIN-SUFFIX,1080zyku.com",
+        "DOMAIN-SUFFIX,jyzyapi.com",
+        "DOMAIN-SUFFIX,bfzyapi.com",
+        "DOMAIN-SUFFIX,ffzyapi.com",
+        "DOMAIN-SUFFIX,mdzyapi.com",
     ]
     for u in UPSTREAM["proxy"]:
         proxy_rules.extend(fetch_lines(u))
@@ -346,6 +362,11 @@ def build_all() -> None:
         "DOMAIN-SUFFIX,rainbowisland.co",
         "DOMAIN-KEYWORD,tracker",
         "DOMAIN-KEYWORD,announce",
+        # Rex VOD domestic/direct-fast video CDNs & anime direct sites (saves proxy traffic & avoids HK throttling)
+        "DOMAIN-SUFFIX,czzyplay.com",
+        "DOMAIN-SUFFIX,jimxtc.com",
+        "DOMAIN-SUFFIX,7sefun.top",
+        "DOMAIN-SUFFIX,no3acg.com",
     ]
     for r in fetch_lines(UPSTREAM["pt"]) + fetch_lines(UPSTREAM["china"]):
         _, val = extract_target(r)

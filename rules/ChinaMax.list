@@ -1,5 +1,5 @@
 # NAME: China Core & PT Direct (Cleaned)
-# TOTAL: 3906
+# TOTAL: 3910
 
 IP-CIDR,162.159.128.0/18,no-resolve
 DOMAIN-SUFFIX,pttime.org
@@ -7,6 +7,10 @@ DOMAIN-SUFFIX,audiences.me
 DOMAIN-SUFFIX,rainbowisland.co
 DOMAIN-KEYWORD,tracker
 DOMAIN-KEYWORD,announce
+DOMAIN-SUFFIX,czzyplay.com
+DOMAIN-SUFFIX,jimxtc.com
+DOMAIN-SUFFIX,7sefun.top
+DOMAIN-SUFFIX,no3acg.com
 DOMAIN,004430.xyz
 DOMAIN,021912.xyz
 DOMAIN,1337.abcvg.info
