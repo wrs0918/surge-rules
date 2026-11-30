@@ -167,6 +167,57 @@ PT_DIRECT_EXTRA_RULES = [
     "DOMAIN-KEYWORD,announce",
 ]
 
+# 4.5. 日系片商与刮削元信息站点（强日区 IP 锁，独立输出至 rules/JAV.list，建议分流至日本节点）
+JAV_STUDIO_DOMAINS = [
+    # 主流日系片商官网（WILL/北都系 & 独立厂牌）
+    "ideapocket.com",
+    "dasdas.jp",
+    "honnaka.jp",
+    "premium-beauty.com",
+    "s1s1s1.com",
+    "moodyz.com",
+    "madonna-av.com",
+    "attackers.net",
+    "kawaiikawaii.jp",
+    "e-body.jp",
+    "wanz-factory.com",
+    "tameikegoro.jp",
+    "fitch-av.com",
+    "befreebe.com",
+    "rookie-av.jp",
+    "mvg.jp",
+    "muku.tv",
+    "bi-av.com",
+    "oppai-av.com",
+    "hmn-works.com",
+    "prestige-av.com",
+    "faleno.jp",
+    "dahlia-av.jp",
+    "sod.co.jp",
+    "km-produce.com",
+    "maxing.jp",
+    "alicejapan.co.jp",
+    # 日区官方平台（强日本 IP 地理锁）
+    "dmm.co.jp",
+    "fanza.com",
+    "fanza.co.jp",
+    "mgstage.com",
+    "duga.jp",
+    "getchu.com",
+    "pcolle.com",
+    "fc2.com",
+    # 刮削元信息库与封面源
+    "javbus.com",
+    "javdb.com",
+    "javlibrary.com",
+    "javtrailers.com",
+    "jav321.com",
+    "av-league.com",
+    "arzon.jp",
+    "minnano-av.com",
+    "theporndb.net",
+]
+
 # 5. 全局基础代理补充
 GLOBAL_PROXY_EXTRA_DOMAINS = [
     "githubusercontent.com",
@@ -200,6 +251,7 @@ def domain_set_from_rules(rules: list[str]) -> set[str]:
 # 自动推导跨列表互斥集合（单一数据源，避免重复手写）
 ALL_PROXY_OVERRIDES = (
     set(PT_PROXY_DOMAINS)
+    | set(JAV_STUDIO_DOMAINS)
     | set(GLOBAL_PROXY_EXTRA_DOMAINS)
     | domain_set_from_rules(REX_PROXY_RULES)
 )
@@ -307,7 +359,17 @@ def build_all() -> None:
         if extract_target(r)[1] not in ADS_WHITELIST_DOMAINS
     ]
     ads_extra = [
+        # 拦截浏览器 DoH 绕过
         "DOMAIN,chrome.cloudflare-dns.com",
+        # 高频空解析/失效遥测域名（避免反复触发 DNS 失败日志）
+        "DOMAIN,maplocatesdksnapshot.d.meituan.net",
+        "DOMAIN,route-stats.d.meituan.net",
+        "DOMAIN,metrics-picture.d.meituan.net",
+        "DOMAIN,al-log.d.meituan.net",
+        "DOMAIN,noresponse.audiences.me",
+        "DOMAIN,status-ipv6.jpush.cn",
+        "DOMAIN-SUFFIX,jddebug.com",
+        "DOMAIN-SUFFIX,tiorb.com",
     ]
     write_list(RULES_DIR / "Ads.list", "Ads & DoH Block (Cleaned)", ads_extra + ads_up)
 
@@ -415,6 +477,10 @@ def build_all() -> None:
     rex_direct_rules = [f"DOMAIN-SUFFIX,{d}" for d in REX_DIRECT_DOMAINS]
     write_list(REX_DIR / "Rex-Direct.list", "Rex Direct (Fast CN Video CDNs & Anime)", rex_direct_rules)
     write_list(REX_DIR / "Rex-Proxy.list", "Rex Proxy (VOD APIs & Overseas Modules)", REX_PROXY_RULES)
+
+    # 5.5. Japanese Studios & Metadata Scrapers (rules/JAV.list)
+    jav_rules = [f"DOMAIN-SUFFIX,{d}" for d in JAV_STUDIO_DOMAINS]
+    write_list(RULES_DIR / "JAV.list", "Japanese Studios & Metadata Scrapers (Recommend JP Node)", jav_rules)
 
     # 6. Private Trackers (rules/pt/)
     pt_proxy_rules = [f"DOMAIN-SUFFIX,{d}" for d in PT_PROXY_DOMAINS]

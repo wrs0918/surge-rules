@@ -6,7 +6,7 @@ Every domain category is cleanly isolated with a single declarative source of tr
 ## Rule Sets (`rules/`)
 
 ### Ads & DoH
-- `Ads.list` — AWAvenue Ads minus WeChat false positives + Chrome DoH block (`chrome.cloudflare-dns.com`)
+- `Ads.list` — AWAvenue Ads minus WeChat false positives + Chrome DoH block (`chrome.cloudflare-dns.com`) + dead telemetry/blackhole domains (`*.d.meituan.net` dead endpoints, `noresponse.audiences.me`, `status-ipv6.jpush.cn`, `jddebug.com`, `tiorb.com`)
 
 ### AI (`rules/ai/`)
 - `ai/OpenAI.list` — OpenAI / ChatGPT / Sora (cleaned of shared SaaS/CDN domains)
@@ -28,6 +28,9 @@ Every domain category is cleanly isolated with a single declarative source of tr
 ### Rex Player (`rules/rex/`)
 - `rex/Rex-Direct.list` — Fast domestic video CDNs (`czzyplay.com`, `jimxtc.com`) & direct-friendly anime sites (`7sefun.top`, `no3acg.com`)
 - `rex/Rex-Proxy.list` — CF/overseas VOD APIs (`changzhang.tv`, `apibdzy.com`, `1080zyku.com`, `jyzyapi.com`, `bfzyapi.com`, `ffzyapi.com`, `mdzyapi.com`) + Rex playback modules & CDNs + `workers.dev`/`wsrv.nl`
+
+### Japanese Studios & Metadata Scrapers
+- `JAV.list` — Japanese AV studios (IdeaPocket, S1, Moodyz, Prestige, SOD, FALENO, DAS, Honnaka, Premium, etc.), JP-geolocked platforms (DMM/FANZA, MGStage, DUGA, FC2), and metadata scrapers (JavBus, JavDB, JavLibrary, ThePornDB) — **recommended policy: `🇯🇵 日本节点`**
 
 ### Private Trackers (`rules/pt/`)
 - `pt/PT-Proxy.list` — Cloudflare-protected PT sites (`ourbits.club`, `chdbits.xyz`, `hdfans.org`, `hdsky.me`, `totheglory.im`, `pterclub.com/net`) — **must be placed before `PT-Direct.list`**
